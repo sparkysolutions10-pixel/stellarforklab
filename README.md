@@ -2,6 +2,8 @@
 
 **Soroban Transaction Replay, "What-If" Argument Mutator, CPU/Ledger-I/O Budget Radar & Auth-Tree Debugger for Stellar.**
 
+- **Live Hosted App:** https://stellarforklab.onrender.com
+
 Built from scratch during **Dec 16–29, 2026** for **Stellar Hacks: Full Orbit** on DoraHacks.
 
 ---
