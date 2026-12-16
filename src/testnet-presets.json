@@ -1,0 +1,33 @@
+{
+  "network": "testnet",
+  "contractId": "CDIPW2N4EKCKAKAX67RDPQ5IYWMWXIXLOTNJZKOKTXSI4GX6OTAJLE5V",
+  "deployerPublicKey": "GDCZXCQNC4BZNKSMGEGGTST7OMOWLWY6TJNZYVH52Z6SHJ2MNJ3MIZQK",
+  "uploadTxHash": "d7563643f9b0a21b53abb2074b3e818a99001f7ffadd63052890a765a90cbbf6",
+  "deployTxHash": "6481532d6b64e3f075d7492e1e9377eb79cb73e6263fa0ea93bdd0eaaf656e86",
+  "presets": [
+    {
+      "label": "Optimal Batch (iterations=5)",
+      "network": "testnet",
+      "txHash": "559905a5f768ec4e09f1926a02f804c871375be74aa538d85c3fafcbf7d12810",
+      "contractId": "CDIPW2N4EKCKAKAX67RDPQ5IYWMWXIXLOTNJZKOKTXSI4GX6OTAJLE5V",
+      "iterations": 5,
+      "tag": "optimal"
+    },
+    {
+      "label": "Moderate Batch (iterations=80)",
+      "network": "testnet",
+      "txHash": "c380f7d71719942d7167462e44643fc8cc62f9032aee4b8059df4b6707f5d0f9",
+      "contractId": "CDIPW2N4EKCKAKAX67RDPQ5IYWMWXIXLOTNJZKOKTXSI4GX6OTAJLE5V",
+      "iterations": 80,
+      "tag": "moderate"
+    },
+    {
+      "label": "Heavy Compute Batch (iterations=950)",
+      "network": "testnet",
+      "txHash": "e5a5af4579066603c74be29e131579eae213342bedea62b2ebc8c3b008482448",
+      "contractId": "CDIPW2N4EKCKAKAX67RDPQ5IYWMWXIXLOTNJZKOKTXSI4GX6OTAJLE5V",
+      "iterations": 950,
+      "tag": "heavy"
+    }
+  ]
+}

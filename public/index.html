@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StellarForkLab — Soroban TX Replay, What-If Mutator & Resource Profiler</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #101726;
+      --surface2: #0a101d;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: grid; place-items: center; font-weight: 800; color: #082f49; font-size: 17px;
+    }
+    .badge {
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc; font-size: 12px; font-weight: 600;
+    }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input.wide { flex: 1; min-width: 280px; font-family: ui-monospace, monospace; }
+    button {
+      border: none; border-radius: 8px; padding: 10px 16px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #082f49;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px;
+      background: var(--surface2); color: #cbd5e1; border: 1px solid var(--border);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-top: 12px; }
+    .stat {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .bar-bg { height: 7px; border-radius: 999px; background: #1e293b; margin-top: 8px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--green); }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .GREEN { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .AMBER { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .RED { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; word-break: break-all; }
+    .arg-row {
+      display: grid; grid-template-columns: 90px 90px 1fr; gap: 10px; align-items: center;
+      margin-top: 8px;
+    }
+    .box {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; margin-top: 8px;
+    }
+    footer { text-align: center; padding: 20px; font-size: 13px; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">FL</div>
+      <div>
+        <div style="font-weight:700;font-size:18px;">StellarForkLab</div>
+        <div style="font-size:12px;color:var(--muted);">Soroban Transaction Replay, What-If Argument Mutator &amp; Budget Profiler</div>
+      </div>
+    </div>
+    <div id="contractBadge" class="badge">Loading Testnet Contract...</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Replay Any Stellar / Soroban Transaction</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="netSelect">
+          <option value="testnet" selected>Stellar Testnet</option>
+          <option value="mainnet">Stellar Mainnet</option>
+        </select>
+        <input id="txInput" class="wide" placeholder="Paste 64-char Stellar Transaction Hash..." />
+        <button id="replayBtn" onclick="replayTx()">Replay &amp; Profile TX</button>
+      </div>
+      <div id="presetRow" class="row">
+        <span style="font-size:12px;color:var(--muted);">Live Testnet Contract Presets:</span>
+      </div>
+    </section>
+
+    <section id="profileCard" class="card" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2 id="fnTitle" style="margin:0;">Invocation Profile</h2>
+          <div id="txMeta" class="mono" style="color:var(--muted);margin-top:4px;"></div>
+        </div>
+        <span id="healthPill" class="pill GREEN">GREEN</span>
+      </div>
+
+      <div id="budgetGrid" class="grid"></div>
+
+      <div class="row" style="margin-top:12px;">
+        <a id="explorerTxLink" href="#" target="_blank" rel="noopener" style="font-size:13px;color:var(--accent);font-weight:600;">View TX on Stellar Expert ↗</a>
+        <a id="explorerContractLink" href="#" target="_blank" rel="noopener" style="font-size:13px;color:var(--accent);font-weight:600;">View Contract ↗</a>
+      </div>
+    </section>
+
+    <section id="mutatorCard" class="card" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <h2 style="margin:0;">2. "What-If" Argument Mutator &amp; Side-by-Side Diff</h2>
+        <button id="mutateBtn" onclick="runMutation()">Mutate &amp; Re-Simulate Diff</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:6px 0 12px;">
+        Edit any contract argument below (e.g., increase <code>iterations</code> from <code>5</code> to <code>900</code>) and re-simulate against live Soroban RPC to compare CPU, RAM, fee, and footprint diffs.
+      </p>
+      <div id="argsEditor"></div>
+      <div id="diffPanel" style="display:none;margin-top:16px;"></div>
+    </section>
+
+    <section id="traceCard" class="card" style="display:none;">
+      <h2>3. Soroban Auth Tree &amp; Contract Events</h2>
+      <div id="authBox"></div>
+      <div id="eventsBox" style="margin-top:10px;"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built for <strong>Stellar Hacks: Full Orbit</strong> · Powered by live Soroban RPC <code>simulateTransaction</code>
+  </footer>
+
+  <script>
+    let currentReport = null;
+
+    async function loadHealth() {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      const badge = document.getElementById("contractBadge");
+      badge.textContent = data.contractId
+        ? `Testnet Target: ${data.contractId.slice(0, 8)}...${data.contractId.slice(-6)}`
+        : "Soroban RPC Connected";
+
+      const row = document.getElementById("presetRow");
+      const presets = data.presets || [];
+      presets.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = p.label;
+        btn.onclick = () => {
+          document.getElementById("netSelect").value = p.network || "testnet";
+          document.getElementById("txInput").value = p.txHash;
+          replayTx();
+        };
+        row.appendChild(btn);
+        if (idx === 0 && !document.getElementById("txInput").value) {
+          document.getElementById("txInput").value = p.txHash;
+        }
+      });
+
+      if (document.getElementById("txInput").value) {
+        replayTx();
+      }
+    }
+
+    async function replayTx() {
+      const network = document.getElementById("netSelect").value;
+      const txHash = document.getElementById("txInput").value.trim();
+      if (!txHash) return;
+      const btn = document.getElementById("replayBtn");
+      btn.disabled = true; btn.textContent = "Simulating...";
+      try {
+        const res = await fetch(`/api/replay?network=${encodeURIComponent(network)}&txHash=${encodeURIComponent(txHash)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Replay failed");
+        currentReport = data.report;
+        renderReport(data.report);
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "Replay & Profile TX";
+      }
+    }
+
+    function renderReport(r) {
+      document.getElementById("profileCard").style.display = "block";
+      document.getElementById("traceCard").style.display = "block";
+      const s = r.simulation;
+
+      document.getElementById("fnTitle").textContent = r.functionName
+        ? `Contract Call: ${r.functionName}()`
+        : `Operation: ${r.operationType}`;
+      document.getElementById("txMeta").textContent =
+        `Network: ${r.network} | Ledger: ${r.ledger} | Contract: ${r.contractId || "N/A"} | Source: ${r.sourceAccount}`;
+
+      const pill = document.getElementById("healthPill");
+      pill.textContent = `${s.budgetHealth} (${s.status})`;
+      pill.className = `pill ${s.budgetHealth}`;
+
+      const cpuColor = s.cpuPctOfLimit >= 70 ? "var(--red)" : s.cpuPctOfLimit >= 25 ? "var(--amber)" : "var(--green)";
+      const memColor = s.memPctOfLimit >= 70 ? "var(--red)" : s.memPctOfLimit >= 25 ? "var(--amber)" : "var(--green)";
+
+      document.getElementById("budgetGrid").innerHTML = `
+        <div class="stat">
+          <div class="stat-label">CPU Instructions</div>
+          <div class="stat-val">${Number(s.cpuInstructions).toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--muted);">${s.cpuPctOfLimit}% of 100M limit</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, Math.max(2, s.cpuPctOfLimit))}%;background:${cpuColor};"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Ledger I/O Bytes</div>
+          <div class="stat-val">${Number(s.memBytes).toLocaleString()} B</div>
+          <div style="font-size:11px;color:var(--muted);">Disk Read + Write Bytes</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, Math.max(2, s.memPctOfLimit))}%;background:${memColor};"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Min Resource Fee</div>
+          <div class="stat-val">${Number(s.minResourceFeeStroops).toLocaleString()} stroops</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Storage Footprint</div>
+          <div class="stat-val">${s.readOnlyEntries} RO / ${s.readWriteEntries} RW</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Return Value</div>
+          <div class="stat-val mono">${s.returnValue ?? "void"}</div>
+        </div>
+      `;
+
+      const expBase = r.network === "mainnet" ? "https://stellar.expert/explorer/public" : "https://stellar.expert/explorer/testnet";
+      document.getElementById("explorerTxLink").href = `${expBase}/tx/${r.txHash}`;
+      const cLink = document.getElementById("explorerContractLink");
+      if (r.contractId) {
+        cLink.style.display = "inline";
+        cLink.href = `${expBase}/contract/${r.contractId}`;
+      } else {
+        cLink.style.display = "none";
+      }
+
+      // Mutator args
+      const mutCard = document.getElementById("mutatorCard");
+      document.getElementById("diffPanel").style.display = "none";
+      if (r.args && r.args.length > 0) {
+        mutCard.style.display = "block";
+        document.getElementById("argsEditor").innerHTML = r.args.map((a) => `
+          <div class="arg-row">
+            <span class="mono" style="color:var(--muted);">arg[${a.index}]</span>
+            <span class="badge" style="text-align:center;">${a.scType}</span>
+            <input class="mono arg-input" data-idx="${a.index}" value="${String(a.value).replace(/"/g, "&quot;")}" ${a.editable ? "" : "disabled"} />
+          </div>
+        `).join("");
+      } else {
+        mutCard.style.display = "none";
+      }
+
+      // Auth Tree & Events
+      document.getElementById("authBox").innerHTML = `
+        <strong style="font-size:13px;">Authorization Tree (${s.authTree.length})</strong>
+        ${s.authTree.length ? s.authTree.map((a) => `
+          <div class="box mono">[${a.credentialsType}] ${a.contractId} :: ${a.functionName}()</div>
+        `).join("") : `<div class="box mono">No SorobanAuthorizationEntry required</div>`}
+      `;
+
+      document.getElementById("eventsBox").innerHTML = `
+        <strong style="font-size:13px;">Emitted Contract Events (${s.events.length})</strong>
+        ${s.events.length ? s.events.map((ev) => `
+          <div class="box mono">${ev}</div>
+        `).join("") : `<div class="box mono">No contract events emitted</div>`}
+      `;
+    }
+
+    async function runMutation() {
+      if (!currentReport) return;
+      const inputs = Array.from(document.querySelectorAll(".arg-input"));
+      const mutatedValues = inputs.map((el) => el.value);
+      const btn = document.getElementById("mutateBtn");
+      btn.disabled = true; btn.textContent = "Re-Simulating...";
+      try {
+        const res = await fetch("/api/mutate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            network: currentReport.network,
+            txHash: currentReport.txHash,
+            mutatedValues,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Mutation failed");
+        renderDiff(data.diffReport);
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "Mutate & Re-Simulate Diff";
+      }
+    }
+
+    function renderDiff(d) {
+      const o = d.original.simulation;
+      const m = d.mutated;
+      const df = d.diff;
+      const sign = (n) => (n > 0 ? `+${n.toLocaleString()}` : n.toLocaleString());
+      const panel = document.getElementById("diffPanel");
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Original TX</th>
+              <th>Mutated Replay</th>
+              <th>Delta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Status</td>
+              <td>${o.status}</td>
+              <td>${m.status}${m.error ? ` (${m.error})` : ""}</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>CPU Instructions</td>
+              <td>${o.cpuInstructions.toLocaleString()}</td>
+              <td>${m.cpuInstructions.toLocaleString()}</td>
+              <td style="font-weight:700;color:${df.cpuDelta > 0 ? "#fcd34d" : "#6ee7b7"};">${sign(df.cpuDelta)} (${df.cpuDeltaPct}%)</td>
+            </tr>
+            <tr>
+              <td>Ledger I/O (Bytes)</td>
+              <td>${o.memBytes.toLocaleString()}</td>
+              <td>${m.memBytes.toLocaleString()}</td>
+              <td>${sign(df.memDeltaBytes)}</td>
+            </tr>
+            <tr>
+              <td>Min Resource Fee</td>
+              <td>${o.minResourceFeeStroops.toLocaleString()} stroops</td>
+              <td>${m.minResourceFeeStroops.toLocaleString()} stroops</td>
+              <td>${sign(df.feeDeltaStroops)} stroops</td>
+            </tr>
+            <tr>
+              <td>Return Value</td>
+              <td class="mono">${o.returnValue ?? "void"}</td>
+              <td class="mono">${m.returnValue ?? "void"}</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    loadHealth();
+  </script>
+</body>
+</html>
